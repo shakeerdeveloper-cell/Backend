@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scorpion | Admin Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg-dark: #121212; --bg-card: #1e1e1e; --brand-orange: #f39c12; --text-light: #ffffff; --text-muted: #a0a0a0; --border-color: #333333; }
+        body { margin: 0; padding: 20px; font-family: 'Helvetica Neue', Arial, sans-serif; background-color: var(--bg-dark); color: var(--text-light); }
+        
+        /* Header & Navigation */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px; }
+        .header-title h1 { margin: 0; color: #fff; text-transform: uppercase; letter-spacing: 1px;}
+        .header-title p { margin: 5px 0 0 0; font-size: 14px; color: var(--text-muted); }
+        .btn-view-orders { background-color: var(--brand-orange); color: #000; border: none; padding: 12px 20px; font-weight: bold; border-radius: 4px; cursor: pointer; text-transform: uppercase; transition: 0.3s; display: flex; align-items: center; gap: 10px; }
+        .btn-view-orders:hover { background-color: #e67e22; }
+        .order-badge { background-color: #000; color: var(--brand-orange); padding: 2px 8px; border-radius: 20px; font-size: 12px; }
+
+        /* Grids & Cards */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto; }
+        .admin-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; }
+        .admin-card h2 { margin-top: 0; color: var(--brand-orange); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        
+        /* Forms */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border-color); background-color: #121212; color: #fff; border-radius: 4px; box-sizing: border-box; font-family: inherit;}
+        textarea { resize: vertical; min-height: 80px; }
+        .submit-btn { width: 100%; padding: 12px; background-color: var(--brand-orange); color: #000; border: none; font-weight: bold; border-radius: 4px; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
+        .submit-btn:hover { background-color: #e67e22; }
+        .status { margin-top: 15px; font-size: 14px; text-align: center; height: 20px; color: #2ecc71; }
+        .loading { opacity: 0.7; pointer-events: none; }
+
+        /* Order Screen Styles */
+        #orders-view { display: none; flex-direction: column; max-width: 1200px; margin: 0 auto; }
+        .order-item-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-left: 5px solid var(--brand-orange); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        .order-header { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; }
+        .order-header strong { font-size: 18px; color: var(--brand-orange); }
+        .order-date { color: var(--text-muted); font-size: 14px; }
+        .order-info p { margin: 5px 0; font-size: 15px; }
+        .order-items-box { background: rgba(0,0,0,0.3); padding: 15px; border-radius: 4px; margin-top: 15px; white-space: pre-wrap; font-family: monospace; font-size: 14px; border: 1px solid #333; color: #ddd; }
+
+        /* 4 Dots Timeline (Admin Interactive) */
+        .timeline { display: flex; align-items: center; justify-content: space-between; position: relative; margin-top: 25px; padding-bottom: 10px; }
+        .timeline-bg-line { content: ''; position: absolute; top: 12px; left: 0; width: 100%; height: 2px; background: var(--border-color); z-index: 1; }
+        .timeline-progress-line { position: absolute; top: 12px; left: 0; height: 2px; background: var(--brand-orange); z-index: 2; transition: width 0.5s ease; }
+        .timeline-step { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; width: 25%; cursor: pointer; }
+        .dot { width: 26px; height: 26px; background: var(--bg-dark); border: 2px solid var(--border-color); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 12px; color: transparent; transition: 0.3s; }
+        .timeline-step:hover .dot { border-color: var(--brand-orange); box-shadow: 0 0 8px var(--brand-orange); }
+        .timeline-step.completed .dot { border-color: var(--brand-orange); background: var(--brand-orange); color: #000; }
+        .timeline-label { font-size: 11px; color: var(--text-muted); margin-top: 10px; text-align: center; text-transform: uppercase; font-weight: bold; transition: 0.3s;}
+        .timeline-step.completed .timeline-label { color: var(--text-light); }
+        .timeline-step:hover .timeline-label { color: var(--brand-orange); }
+        .status-update-msg { font-size: 12px; color: #2ecc71; text-align: right; margin-top: 10px; min-height: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    
+    <div class="header">
+        <div class="header-title">
+            <h1>Scorpion Admin Panel</h1>
+            <p>Database: Google Sheets Connected</p>
+        </div>
+        <button class="btn-view-orders" id="toggle-view-btn" onclick="toggleView()">
+            VIEW ORDERS <span class="order-badge" id="orders-badge">0</span>
+        </button>
+    </div>
+
+    <div class="dashboard-grid" id="dashboard-view">
+        
+        <div class="admin-card">
+            <h2>Update Banner</h2>
+            <form onsubmit="submitForm(event, 'updateBanner')">
+                <div class="form-group"><label>Main Heading</label><input type="text" name="heading" placeholder="e.g., THE SCORPION SALE" required></div>
+                <div class="form-group"><label>Subheading</label><input type="text" name="subheading" placeholder="e.g., UP TO 50% OFF" required></div>
+                <div class="form-group"><label>Banner Image URL</label><input type="text" name="image" placeholder="https://..." required></div>
+                <button type="submit" class="submit-btn">Update Banner</button><div id="status-updateBanner" class="status"></div>
+            </form>
+        </div>
+
+        <div class="admin-card">
+            <h2>Add Category</h2>
+            <form onsubmit="submitForm(event, 'addCategory')">
+                <div class="form-group"><label>Category Name</label><input type="text" name="name" placeholder="e.g., Casual" required></div>
+                <div class="form-group"><label>Category Image URL</label><input type="text" name="image" placeholder="https://..." required></div>
+                <button type="submit" class="submit-btn">Add Category</button><div id="status-addCategory" class="status"></div>
+            </form>
+        </div>
+
+        <div class="admin-card">
+            <h2>Add Product</h2>
+            <form onsubmit="submitForm(event, 'addProduct')">
+                <div class="form-group"><label>Category Name (Must match exactly)</label><input type="text" name="category" placeholder="e.g., Casual" required></div>
+                <div class="form-group"><label>Product Name</label><input type="text" name="name" placeholder="e.g., Classic White Tee" required></div>
+                <div class="form-group"><label>Price ($)</label><input type="text" name="price" placeholder="e.g., 29.99" required></div>
+                <div class="form-group"><label>Main Image URL</label><input type="text" name="image" placeholder="https://..." required></div>
+                <div class="form-group"><label>Extra Image URLs (Comma separated)</label><input type="text" name="extraImages" placeholder="url1, url2"></div>
+                <div class="form-group"><label>Description</label><textarea name="description" placeholder="Product details..." required></textarea></div>
+                <div class="form-group"><label>Available Sizes (Comma separated)</label><input type="text" name="sizes" placeholder="e.g., S, M, L, XL" required></div>
+                <div class="form-group"><label>Search Keywords (Comma separated)</label><input type="text" name="keywords" placeholder="e.g., white, cotton, summer" required></div>
+                <div class="form-group">
+                    <label>Display Section</label>
+                    <select name="section" required>
+                        <option value="Standard">Standard (Category Only)</option>
+                        <option value="Home">Home Screen (Trending)</option>
+                        <option value="Best Seller">Best Seller</option>
+                        <option value="Sale">Sale & Offers</option>
+                    </select>
+                </div>
+                <button type="submit" class="submit-btn">Add Product</button><div id="status-addProduct" class="status"></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="orders-view">
+        <h2 style="color:var(--brand-orange); margin-top:0;">Recent Customer Orders</h2>
+        <div id="orders-container">
+            <p style="color:var(--text-muted);">Loading orders securely from database...</p>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // SECURE SCRIPT URL
+        // ==========================================
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyHkuKzE-j2Wra9FfhBtOEpsn7gZZIROXoGOv7D_aXCN9SKVLDijJ_KUgIIturyp-uW4Q/exec?adminKey=ScorpionBoss123";
+
+        let allOrders = [];
+
+        // Fetch data on load to get the order badge number
+        document.addEventListener("DOMContentLoaded", fetchOrders);
+
+        function fetchOrders() {
+            fetch(SCRIPT_URL)
+            .then(res => res.json())
+            .then(data => {
+                if(data.orders) {
+                    // Reverse the array so the newest orders appear at the top
+                    allOrders = data.orders.reverse(); 
+                    document.getElementById('orders-badge').innerText = allOrders.length;
+                    renderOrders();
+                }
+            })
+            .catch(error => console.error("Error loading orders:", error));
+        }
+
+        // Toggles between Data Entry and Order Viewing
+        function toggleView() {
+            const dashboard = document.getElementById('dashboard-view');
+            const ordersScreen = document.getElementById('orders-view');
+            const btn = document.getElementById('toggle-view-btn');
+
+            if(dashboard.style.display === 'none') {
+                // Switch to Dashboard
+                dashboard.style.display = 'grid';
+                ordersScreen.style.display = 'none';
+                btn.innerHTML = `VIEW ORDERS <span class="order-badge" id="orders-badge">${allOrders.length}</span>`;
+            } else {
+                // Switch to Orders Screen
+                dashboard.style.display = 'none';
+                ordersScreen.style.display = 'flex';
+                btn.innerText = "BACK TO DASHBOARD";
+                fetchOrders(); // Refresh order list automatically
+            }
+        }
+
+        // Renders the order cards dynamically
+        function renderOrders() {
+            const container = document.getElementById('orders-container');
+            if(allOrders.length === 0) {
+                container.innerHTML = "<p style='color:var(--text-muted);'>You have no orders yet.</p>";
+                return;
+            }
+            
+            container.innerHTML = "";
+            allOrders.forEach((order, index) => {
+                
+                // Account for variations in column headers depending on what was placed in G1
+                const statusLvl = parseInt(order.Status || order['Order Status'] || 1);
+                const progressWidth = ((statusLvl - 1) / 3) * 100;
+                // Use the explicit ID added in the Apps Script
+                const actualOrderId = order.orderId || (allOrders.length - index);
+
+                container.innerHTML += `
+                    <div class="order-item-card">
+                        <div class="order-header">
+                            <strong>Order #${actualOrderId}</strong>
+                            <span class="order-date">${order.Date || "Recent"}</span>
+                        </div>
+                        <div class="order-info">
+                            <p><strong>Customer Name:</strong> ${order.Name || 'N/A'}</p>
+                            <p><strong>Mobile:</strong> ${order.Mobile || 'N/A'}</p>
+                            <p><strong>Delivery Address:</strong> ${order.Address || 'N/A'}</p>
+                            <p><strong>Total Paid:</strong> <span style="color:#2ecc71; font-weight:bold;">$${order.Total || '0'}</span></p>
+                        </div>
+                        <div class="order-items-box">
+                            <strong style="color:var(--brand-orange);">ITEMS ORDERED:</strong><br><br>${order.Items || 'No items listed'}
+                        </div>
+                        
+                        <div class="timeline" id="timeline-${actualOrderId}">
+                            <div class="timeline-bg-line"></div>
+                            <div class="timeline-progress-line" id="progress-${actualOrderId}" style="width: ${progressWidth}%;"></div>
+                            
+                            <div class="timeline-step ${statusLvl >= 1 ? 'completed' : ''}" onclick="updateOrderStatus(${actualOrderId}, 1)">
+                                <div class="dot"><i class="fas fa-check"></i></div>
+                                <div class="timeline-label">In-Transit</div>
+                            </div>
+                            <div class="timeline-step ${statusLvl >= 2 ? 'completed' : ''}" onclick="updateOrderStatus(${actualOrderId}, 2)">
+                                <div class="dot"><i class="fas fa-check"></i></div>
+                                <div class="timeline-label">Reached<br>Destination</div>
+                            </div>
+                            <div class="timeline-step ${statusLvl >= 3 ? 'completed' : ''}" onclick="updateOrderStatus(${actualOrderId}, 3)">
+                                <div class="dot"><i class="fas fa-check"></i></div>
+                                <div class="timeline-label">Out for<br>Delivery</div>
+                            </div>
+                            <div class="timeline-step ${statusLvl >= 4 ? 'completed' : ''}" onclick="updateOrderStatus(${actualOrderId}, 4)">
+                                <div class="dot"><i class="fas fa-check"></i></div>
+                                <div class="timeline-label">Delivered</div>
+                            </div>
+                        </div>
+                        <div id="update-msg-${actualOrderId}" class="status-update-msg"></div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- NEW: FUNCTION TO SEND STATUS UPDATE TO GOOGLE SHEETS ---
+        function updateOrderStatus(orderId, level) {
+            const msgDiv = document.getElementById(`update-msg-${orderId}`);
+            msgDiv.innerText = "Syncing Update to Google Sheets...";
+            msgDiv.style.color = "var(--brand-orange)";
+
+            // 1. Optimistic UI Update (Change it instantly on the screen)
+            const timelineContainer = document.getElementById(`timeline-${orderId}`);
+            const steps = timelineContainer.querySelectorAll('.timeline-step');
+            const progressLine = document.getElementById(`progress-${orderId}`);
+            
+            progressLine.style.width = ((level - 1) / 3) * 100 + "%";
+            
+            steps.forEach((step, index) => {
+                if (index < level) {
+                    step.classList.add('completed');
+                } else {
+                    step.classList.remove('completed');
+                }
+            });
+
+            // 2. Background Fetch to Apps Script
+            const formData = new FormData();
+            formData.append("action", "updateOrderStatus");
+            formData.append("orderId", orderId);
+            formData.append("statusLevel", level);
+
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "Success") {
+                    msgDiv.innerText = "Order Status Updated Successfully!";
+                    msgDiv.style.color = "#2ecc71";
+                    
+                    // Update our local array so the UI stays correct if you toggle views
+                    const orderObj = allOrders.find(o => o.orderId === orderId);
+                    if(orderObj) {
+                        orderObj['Status'] = level;
+                        orderObj['Order Status'] = level;
+                    }
+
+                    setTimeout(() => { msgDiv.innerText = ""; }, 4000);
+                } else {
+                    msgDiv.innerText = "Failed to update database.";
+                    msgDiv.style.color = "red";
+                }
+            })
+            .catch(error => {
+                msgDiv.innerText = "Network Error.";
+                msgDiv.style.color = "red";
+                console.error("Status Update Error:", error);
+            });
+        }
+
+        // Submit form data securely to database
+        function submitForm(event, actionType) {
+            event.preventDefault();
+            const form = event.target;
+            const button = form.querySelector('button');
+            const statusDiv = document.getElementById(`status-${actionType}`);
+            
+            button.classList.add('loading'); 
+            button.innerText = "Processing..."; 
+            statusDiv.innerText = "";
+            
+            const formData = new FormData(form);
+            formData.append("action", actionType);
+
+            // Fetch request perfectly formatted to avoid CORS errors
+            fetch(SCRIPT_URL, {
+                method: "POST", 
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                button.classList.remove('loading'); 
+                button.innerText = "Submit Successful";
+                statusDiv.style.color = "#2ecc71"; 
+                statusDiv.innerText = data.status || "Updated Successfully!"; 
+                form.reset(); 
+                
+                setTimeout(() => { 
+                    button.innerText = actionType.replace('add', 'Add ').replace('update', 'Update '); 
+                    statusDiv.innerText = ""; 
+                }, 3000);
+            })
+            .catch(error => {
+                button.classList.remove('loading'); 
+                button.innerText = "Try Again";
+                statusDiv.style.color = "red"; 
+                statusDiv.innerText = "Error connecting to Database.";
+                console.error(error);
+            });
+        }
+    </script>
+</body>
+  </html>
+  
