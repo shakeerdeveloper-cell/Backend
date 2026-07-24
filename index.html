@@ -60,7 +60,7 @@
     <div class="header">
         <div class="header-title">
             <h1>Scorpion Admin Panel</h1>
-            <p>Database: Secure Vercel Proxy Connected</p>
+            <p>Database: Direct Google Sheets Connection</p>
         </div>
         <button class="btn-view-orders" id="toggle-view-btn" onclick="toggleView()">
             VIEW ORDERS <span class="order-badge" id="orders-badge">0</span>
@@ -116,15 +116,16 @@
     <div id="orders-view">
         <h2 style="color:var(--brand-orange); margin-top:0;">Recent Customer Orders</h2>
         <div id="orders-container">
-            <p style="color:var(--text-muted);">Loading orders securely from database...</p>
+            <p style="color:var(--text-muted);">Loading orders from database...</p>
         </div>
     </div>
 
     <script>
         // ==========================================
-        // SECURE VERCEL PROXY URL
+        // DIRECT GOOGLE APPS SCRIPT URL RESTORED
         // ==========================================
-        const SCRIPT_URL = "/api/google-proxy";
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOaV_8ReAOp1GTFnzEkSnndliztJRMkhyU_ObRvFCc8Y467673RjaxHMdCHMwPyT9VpQ/exec";
+
         let allOrders = [];
 
         // Fetch data on load to get the order badge number
@@ -141,7 +142,7 @@
             .then(res => res.json())
             .then(data => {
                 if(data.status === "Success" && data.orders) {
-                    allOrders = data.orders; // The new backend already reverses them
+                    allOrders = data.orders; // Backend already reverses them
                     document.getElementById('orders-badge').innerText = allOrders.length;
                     renderOrders();
                 }
@@ -156,16 +157,14 @@
             const btn = document.getElementById('toggle-view-btn');
 
             if(dashboard.style.display === 'none') {
-                // Switch to Dashboard
                 dashboard.style.display = 'grid';
                 ordersScreen.style.display = 'none';
                 btn.innerHTML = `VIEW ORDERS <span class="order-badge" id="orders-badge">${allOrders.length}</span>`;
             } else {
-                // Switch to Orders Screen
                 dashboard.style.display = 'none';
                 ordersScreen.style.display = 'flex';
                 btn.innerText = "BACK TO DASHBOARD";
-                fetchOrders(); // Refresh order list automatically
+                fetchOrders(); 
             }
         }
 
@@ -179,7 +178,6 @@
             
             container.innerHTML = "";
             allOrders.forEach((order, index) => {
-                
                 const statusLvl = parseInt(order.statusLevel || 1);
                 const progressWidth = ((statusLvl - 1) / 3) * 100;
                 const actualOrderId = order.orderId || (allOrders.length - index);
@@ -227,13 +225,12 @@
             });
         }
 
-        // --- UPDATED: FUNCTION TO SEND STATUS UPDATE VIA PROXY ---
         function updateOrderStatus(orderId, level) {
             const msgDiv = document.getElementById(`update-msg-${orderId}`);
-            msgDiv.innerText = "Syncing Update to Server...";
+            msgDiv.innerText = "Syncing Update to Google Sheets...";
             msgDiv.style.color = "var(--brand-orange)";
 
-            // 1. Optimistic UI Update (Change it instantly on the screen)
+            // 1. Optimistic UI Update 
             const timelineContainer = document.getElementById(`timeline-${orderId}`);
             const steps = timelineContainer.querySelectorAll('.timeline-step');
             const progressLine = document.getElementById(`progress-${orderId}`);
@@ -248,7 +245,7 @@
                 }
             });
 
-            // 2. Background Fetch through Proxy
+            // 2. Send to Google Apps Script
             const formData = new FormData();
             formData.append("action", "adminUpdateOrder");
             formData.append("orderId", orderId);
@@ -280,7 +277,7 @@
             });
         }
 
-        // Submit form data securely to database via Proxy
+        // Submit form data securely to database
         function submitForm(event, actionType) {
             event.preventDefault();
             const form = event.target;
