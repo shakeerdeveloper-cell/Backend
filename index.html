@@ -60,7 +60,7 @@
     <div class="header">
         <div class="header-title">
             <h1>Scorpion Admin Panel</h1>
-            <p>Database: Google Sheets Connected</p>
+            <p>Database: Secure Vercel Proxy Connected</p>
         </div>
         <button class="btn-view-orders" id="toggle-view-btn" onclick="toggleView()">
             VIEW ORDERS <span class="order-badge" id="orders-badge">0</span>
@@ -93,7 +93,7 @@
             <form onsubmit="submitForm(event, 'addProduct')">
                 <div class="form-group"><label>Category Name (Must match exactly)</label><input type="text" name="category" placeholder="e.g., Casual" required></div>
                 <div class="form-group"><label>Product Name</label><input type="text" name="name" placeholder="e.g., Classic White Tee" required></div>
-                <div class="form-group"><label>Price ($)</label><input type="text" name="price" placeholder="e.g., 29.99" required></div>
+                <div class="form-group"><label>Price (₹)</label><input type="text" name="price" placeholder="e.g., 999.00" required></div>
                 <div class="form-group"><label>Main Image URL</label><input type="text" name="image" placeholder="https://..." required></div>
                 <div class="form-group"><label>Extra Image URLs (Comma separated)</label><input type="text" name="extraImages" placeholder="url1, url2"></div>
                 <div class="form-group"><label>Description</label><textarea name="description" placeholder="Product details..." required></textarea></div>
@@ -122,9 +122,9 @@
 
     <script>
         // ==========================================
-        // SECURE SCRIPT URL
+        // SECURE VERCEL PROXY URL
         // ==========================================
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby_IPgh1EYOPO5N6aesoJxBgf_YwvxJYw6LRtvBDmBPvMuqXIb0TMh-w0moDLjAceVebA/exec?adminKey=ScorpionBoss123";
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOaV_8ReAOp1GTFnzEkSnndliztJRMkhyU_ObRvFCc8Y467673RjaxHMdCHMwPyT9VpQ/exec";
 
         let allOrders = [];
 
@@ -132,12 +132,17 @@
         document.addEventListener("DOMContentLoaded", fetchOrders);
 
         function fetchOrders() {
-            fetch(SCRIPT_URL)
+            const formData = new FormData();
+            formData.append("action", "adminGetOrders");
+
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                body: new URLSearchParams(formData)
+            })
             .then(res => res.json())
             .then(data => {
-                if(data.orders) {
-                    // Reverse the array so the newest orders appear at the top
-                    allOrders = data.orders.reverse(); 
+                if(data.status === "Success" && data.orders) {
+                    allOrders = data.orders; // The new backend already reverses them
                     document.getElementById('orders-badge').innerText = allOrders.length;
                     renderOrders();
                 }
@@ -176,45 +181,43 @@
             container.innerHTML = "";
             allOrders.forEach((order, index) => {
                 
-                // Account for variations in column headers depending on what was placed in G1
-                const statusLvl = parseInt(order.Status || order['Order Status'] || 1);
+                const statusLvl = parseInt(order.statusLevel || 1);
                 const progressWidth = ((statusLvl - 1) / 3) * 100;
-                // Use the explicit ID added in the Apps Script
                 const actualOrderId = order.orderId || (allOrders.length - index);
 
                 container.innerHTML += `
                     <div class="order-item-card">
                         <div class="order-header">
                             <strong>Order #${actualOrderId}</strong>
-                            <span class="order-date">${order.Date || "Recent"}</span>
+                            <span class="order-date">${order.date || "Recent"}</span>
                         </div>
                         <div class="order-info">
-                            <p><strong>Customer Name:</strong> ${order.Name || 'N/A'}</p>
-                            <p><strong>Mobile:</strong> ${order.Mobile || 'N/A'}</p>
-                            <p><strong>Delivery Address:</strong> ${order.Address || 'N/A'}</p>
-                            <p><strong>Total Paid:</strong> <span style="color:#2ecc71; font-weight:bold;">$${order.Total || '0'}</span></p>
+                            <p><strong>Customer Name:</strong> ${order.name || 'N/A'}</p>
+                            <p><strong>Mobile:</strong> ${order.mobile || 'N/A'}</p>
+                            <p><strong>Delivery Address:</strong> ${order.address || 'N/A'}</p>
+                            <p><strong>Total Paid:</strong> <span style="color:#2ecc71; font-weight:bold;">₹${order.total || '0.00'}</span></p>
                         </div>
                         <div class="order-items-box">
-                            <strong style="color:var(--brand-orange);">ITEMS ORDERED:</strong><br><br>${order.Items || 'No items listed'}
+                            <strong style="color:var(--brand-orange);">ITEMS ORDERED:</strong><br><br>${order.items || 'No items listed'}
                         </div>
                         
                         <div class="timeline" id="timeline-${actualOrderId}">
                             <div class="timeline-bg-line"></div>
                             <div class="timeline-progress-line" id="progress-${actualOrderId}" style="width: ${progressWidth}%;"></div>
                             
-                            <div class="timeline-step ${statusLvl >= 1 ? 'completed' : ''}" onclick="updateOrderStatus(${actualOrderId}, 1)">
+                            <div class="timeline-step ${statusLvl >= 1 ? 'completed' : ''}" onclick="updateOrderStatus('${actualOrderId}', 1)">
                                 <div class="dot"><i class="fas fa-check"></i></div>
                                 <div class="timeline-label">In-Transit</div>
                             </div>
-                            <div class="timeline-step ${statusLvl >= 2 ? 'completed' : ''}" onclick="updateOrderStatus(${actualOrderId}, 2)">
+                            <div class="timeline-step ${statusLvl >= 2 ? 'completed' : ''}" onclick="updateOrderStatus('${actualOrderId}', 2)">
                                 <div class="dot"><i class="fas fa-check"></i></div>
                                 <div class="timeline-label">Reached<br>Destination</div>
                             </div>
-                            <div class="timeline-step ${statusLvl >= 3 ? 'completed' : ''}" onclick="updateOrderStatus(${actualOrderId}, 3)">
+                            <div class="timeline-step ${statusLvl >= 3 ? 'completed' : ''}" onclick="updateOrderStatus('${actualOrderId}', 3)">
                                 <div class="dot"><i class="fas fa-check"></i></div>
                                 <div class="timeline-label">Out for<br>Delivery</div>
                             </div>
-                            <div class="timeline-step ${statusLvl >= 4 ? 'completed' : ''}" onclick="updateOrderStatus(${actualOrderId}, 4)">
+                            <div class="timeline-step ${statusLvl >= 4 ? 'completed' : ''}" onclick="updateOrderStatus('${actualOrderId}', 4)">
                                 <div class="dot"><i class="fas fa-check"></i></div>
                                 <div class="timeline-label">Delivered</div>
                             </div>
@@ -225,10 +228,10 @@
             });
         }
 
-        // --- NEW: FUNCTION TO SEND STATUS UPDATE TO GOOGLE SHEETS ---
+        // --- UPDATED: FUNCTION TO SEND STATUS UPDATE VIA PROXY ---
         function updateOrderStatus(orderId, level) {
             const msgDiv = document.getElementById(`update-msg-${orderId}`);
-            msgDiv.innerText = "Syncing Update to Google Sheets...";
+            msgDiv.innerText = "Syncing Update to Server...";
             msgDiv.style.color = "var(--brand-orange)";
 
             // 1. Optimistic UI Update (Change it instantly on the screen)
@@ -246,15 +249,15 @@
                 }
             });
 
-            // 2. Background Fetch to Apps Script
+            // 2. Background Fetch through Proxy
             const formData = new FormData();
-            formData.append("action", "updateOrderStatus");
+            formData.append("action", "adminUpdateOrder");
             formData.append("orderId", orderId);
-            formData.append("statusLevel", level);
+            formData.append("newStatus", level);
 
             fetch(SCRIPT_URL, {
                 method: "POST",
-                body: formData
+                body: new URLSearchParams(formData)
             })
             .then(res => res.json())
             .then(data => {
@@ -262,12 +265,8 @@
                     msgDiv.innerText = "Order Status Updated Successfully!";
                     msgDiv.style.color = "#2ecc71";
                     
-                    // Update our local array so the UI stays correct if you toggle views
                     const orderObj = allOrders.find(o => o.orderId === orderId);
-                    if(orderObj) {
-                        orderObj['Status'] = level;
-                        orderObj['Order Status'] = level;
-                    }
+                    if(orderObj) { orderObj.statusLevel = level; }
 
                     setTimeout(() => { msgDiv.innerText = ""; }, 4000);
                 } else {
@@ -282,7 +281,7 @@
             });
         }
 
-        // Submit form data securely to database
+        // Submit form data securely to database via Proxy
         function submitForm(event, actionType) {
             event.preventDefault();
             const form = event.target;
@@ -296,10 +295,9 @@
             const formData = new FormData(form);
             formData.append("action", actionType);
 
-            // Fetch request perfectly formatted to avoid CORS errors
             fetch(SCRIPT_URL, {
                 method: "POST", 
-                body: formData
+                body: new URLSearchParams(formData)
             })
             .then(res => res.json())
             .then(data => {
@@ -324,5 +322,4 @@
         }
     </script>
 </body>
-  </html>
-  
+</html>
